@@ -67,6 +67,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 380px}
 .pins .pin{pointer-events:auto}
 .hls{position:absolute;inset:0;pointer-events:none;z-index:1}
 .hl{position:absolute;opacity:.42;mix-blend-mode:multiply;border-radius:2px}
+.hl.flash{animation:hf .8s ease 2}@keyframes hf{50%{opacity:.85}}
 .hl.sel{opacity:.6;box-shadow:0 0 0 2px var(--acc)}
 .textLayer{position:absolute;left:0;top:0;overflow:hidden;line-height:1;text-size-adjust:none;-webkit-text-size-adjust:none;forced-color-adjust:none;transform-origin:0 0;z-index:2}
 .textLayer span,.textLayer br{color:transparent;position:absolute;white-space:pre;cursor:text;transform-origin:0% 0%}
@@ -81,6 +82,12 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 380px}
 #selBar{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:25;display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.25);max-width:calc(100% - 24px);flex-wrap:wrap;justify-content:center}
 .hsw{width:34px;height:34px;min-height:0;padding:0;border-radius:50%;border:2px solid rgba(0,0,0,.25)}
 .hsw.on{outline:3px solid var(--acc);outline-offset:1px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{min-height:40px;font-size:14px;padding:0 12px}.seg button.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.hwHelp{margin:0;font-size:14px;color:var(--mute)}
+#tWrap{position:relative}
+#tWrap #txt{display:block;width:100%;min-height:406px;resize:none;border:1px solid var(--line);border-radius:9px;padding:6px 14px;font:19px/40px system-ui,-apple-system,"Segoe UI",sans-serif;color:#18202e;background-color:#fff;background-image:linear-gradient(to bottom,transparent 39px,#dfe5ee 39px,#dfe5ee 40px);background-size:100% 40px;background-position:0 6px;background-attachment:local;overflow:hidden}
+#ov{position:absolute;left:0;top:0;touch-action:none;z-index:2;cursor:crosshair}
+#drawSec summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--mute)}
 #quote{margin:0;padding:8px 12px;border-left:5px solid var(--pin);background:var(--bg);border-radius:0 8px 8px 0;font-style:italic;max-height:9em;overflow:auto}
 .qt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-style:italic;border-left:4px solid var(--pin);padding-left:8px;color:var(--mute)}
 
@@ -187,19 +194,23 @@ aside{border-left:1px solid var(--line);background:var(--paper);display:flex;fle
       <div class="ed">
         <blockquote id="quote" hidden></blockquote>
         <div class="padBar" id="hlEd" hidden><span class="lbl">Couleur du surlignage</span><span id="hlSw2" class="padBar"></span></div>
-        <div class="padBar"><button id="goPin">Voir dans le PDF</button><button id="movePin">Déplacer le point</button></div>
-        <label class="lbl" for="txt">Au clavier</label>
-        <textarea id="txt" placeholder="Votre note…"></textarea>
-        <span class="lbl">À la main : écrivez où vous voulez, les mots se rangent sur les lignes après une courte pause</span>
+        <div class="padBar"><button id="goPin">Voir dans le PDF</button><button id="movePin" hidden>Déplacer le point</button></div>
+        <div class="padBar"><span class="lbl">Note</span><span class="seg"><button id="wHand" class="on">Écrire à la main</button><button id="wKey">Clavier</button></span></div>
+        <div id="tWrap"><textarea id="txt" aria-label="Texte de la note" placeholder="Écrivez sur ces lignes au stylet ou au doigt : chaque mot devient du texte sur sa ligne. Touchez « Clavier » pour taper ou corriger."></textarea><canvas id="ov"></canvas></div>
+        <div class="padBar"><button class="wd" id="ovUndo" hidden>Annuler le dernier ajout</button><button class="wd" id="ovRetry" hidden>Réessayer</button><span id="ovMsg" class="hwHelp" role="status"></span></div>
+        <label class="chk"><input type="checkbox" id="penOnly"> Stylet seulement (le doigt fait défiler)</label>
+        <details id="drawSec"><summary>Dessin et écriture gardée telle quelle</summary><div class="ed" style="padding:10px 0 0">
+        <div class="seg" id="hwMode" role="group" aria-label="Que faire de l'écriture à la main"><button data-m="flow">Garder, rangée sur les lignes</button><button data-m="free">Garder telle quelle</button></div>
+        <p class="hwHelp" id="hwHelp"></p>
         <div class="padBar" id="colors"></div>
         <div class="padBar">
-          <button class="wd" data-w="2">Fin</button><button class="wd on" data-w="4">Moyen</button><button class="wd" data-w="8">Épais</button>
-          <button class="wd" id="eraser">Gomme</button><button class="wd" id="undo">Annuler</button><button class="wd" id="clear">Tout effacer</button><button class="wd" id="br">À la ligne</button>
+          <button class="wd" data-w="2">Fin</button><button class="wd on" data-w="4">Moyen</button><button class="wd" data-w="8">Épais</button><button class="wd" id="br">À la ligne</button>
         </div>
-        <label class="chk"><input type="checkbox" id="flow"> Ranger l'écriture sur les lignes</label>
-        <label class="chk"><input type="checkbox" id="penOnly"> Stylet seulement (le doigt fait défiler)</label>
+        <div class="padBar"><span class="lbl">Effacer :</span><button class="wd" id="eraser">Gomme (touchez un mot)</button><button class="wd" id="undo">Dernier tracé</button><button class="wd" id="clear">Toute l'écriture</button></div>
         <div id="padWrap"><canvas id="pad"></canvas></div>
+        <div class="padBar"><button id="conv" class="pri" hidden>Transformer l'écriture en texte</button><span id="convMsg" class="hwHelp" role="status"></span></div>
         <button id="grow">Allonger la page</button>
+        </div></details>
         <div class="edFoot"><span id="saved" role="status"></span></div>
       </div>
     </div>
@@ -404,16 +415,10 @@ function renderPins(){
     const sel=n.id===S.sel,rs=Array.isArray(n.rects)&&n.rects.length?n.rects:null;
     if(rs)for(const r of rs){
       const el=S.pageEls[r.p-1];if(!el)continue;
-      const d=document.createElement('div');d.className='hl'+(sel?' sel':'');
+      const d=document.createElement('div');d.className='hl'+(sel?' sel':'');d.dataset.id=n.id;
       d.style.cssText='left:'+r.x*100+'%;top:'+r.y*100+'%;width:'+r.w*100+'%;height:'+r.h*100+'%;background:'+okColor(n.color);
       el.querySelector('.hls').append(d);
     }
-    const el=S.pageEls[n.page-1];if(!el)return;
-    const b=document.createElement('button');
-    b.className='pin'+(rs?' hp':'')+(sel?' sel':'');b.dataset.id=n.id;
-    b.style.left=n.x*100+'%';b.style.top=n.y*100+'%';
-    b.textContent=i+1;b.setAttribute('aria-label','Note '+(i+1)+', page '+n.page);
-    el.querySelector('.pins').append(b);
   });
 }
 function renderList(){
@@ -573,18 +578,18 @@ function selectNote(id,fromList,focusTxt){
   const isHL=Array.isArray(n.rects)&&n.rects.length>0;
   $('#quote').hidden=!isHL;$('#quote').textContent=n.quote?'« '+n.quote+' »':'Zone surlignée';
   $('#quote').style.borderLeftColor=okColor(n.color);
-  $('#hlEd').hidden=!isHL;$('#movePin').hidden=isHL;
+  $('#hlEd').hidden=!isHL;$('#movePin').hidden=true;
   if(isHL)swatches($('#hlSw2'),okColor(n.color),c=>{const m=curNote();if(!m)return;m.color=c;$('#quote').style.borderLeftColor=c;save(m.id);renderPins()});
-  P.undo=[];P.pending=[];clearTimeout(P.ct);P.ct=null;P.ref=0;$('#saved').textContent='';
+  P.undo=[];P.pending=[];clearTimeout(P.ct);P.ct=null;P.ref=0;setMode(P.mode);O.strokes=[];O.hist=[];$('#ovUndo').hidden=true;$('#ovRetry').hidden=true;$('#ovMsg').textContent='';setHand(true);$('#drawSec').open=hasHand(n);requestAnimationFrame(sizeOv);$('#saved').textContent='';
   document.body.classList.add('sheet');
   requestAnimationFrame(sizePad);
   renderPins();
   if(fromList)scrollToPin(n);
-  if(focusTxt&&innerWidth>900)$('#txt').focus({preventScroll:true});
+
 }
 function leaveNote(){
   const n=curNote();if(!n)return;
-  commit();
+  commit();keepOv();
   if(!(n.text||'').trim()&&!hasHand(n)&&!(Array.isArray(n.rects)&&n.rects.length))deleteNote(n.id,true);
   else flush(n.id);
 }
@@ -597,8 +602,7 @@ $('#closeSheet').onclick=$('#closeSheet2').onclick=()=>document.body.classList.r
 function scrollToPin(n){
   const el=S.pageEls[n.page-1];if(!el)return;
   viewer.scrollTo({top:el.offsetTop+n.y*el.offsetHeight-viewer.clientHeight/3,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
-  const p=el.querySelector('.pin[data-id="'+n.id+'"]');
-  if(p){p.classList.remove('flash');void p.offsetWidth;p.classList.add('flash')}
+  for(const p of document.querySelectorAll('.hl[data-id="'+n.id+'"]')){p.classList.remove('flash');void p.offsetWidth;p.classList.add('flash')}
 }
 $('#goPin').onclick=()=>{const n=curNote();if(!n)return;if(innerWidth<=900)document.body.classList.remove('sheet');scrollToPin(n)};
 $('#delNote').onclick=async()=>{const n=curNote();if(!n)return;if(await ask('Supprimer cette note ? Le texte et l\'écriture à la main seront perdus.','Supprimer'))deleteNote(n.id)};
@@ -625,8 +629,8 @@ function flush(id){
   C.set(id,p);
 }
 function flushAll(){for(const id of[...T.keys()])flush(id)}
-addEventListener('pagehide',()=>{commit();flushAll()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){commit();flushAll()}});
+addEventListener('pagehide',()=>{commit();keepOv();flushAll()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){commit();keepOv();flushAll()}});
 
 async function deleteNote(id,quiet){
   clearTimeout(T.get(id));T.delete(id);
@@ -639,16 +643,23 @@ async function deleteNote(id,quiet){
 }
 
 /* ---------- texte ---------- */
-function autoH(){const t=$('#txt');t.style.height='auto';t.style.height=Math.min(420,Math.max(110,t.scrollHeight+2))+'px'}
+function autoH(){const t=$('#txt');t.style.height='0px';const h=t.scrollHeight;t.style.height=Math.max(406,Math.ceil((h-12)/40)*40+12+2)+'px'}
+function textLines(){const t=$('#txt'),old=t.style.height;t.style.minHeight='0';t.style.height='0px';const h=t.scrollHeight;t.style.height=old;t.style.minHeight='';return t.value?Math.max(1,Math.round((h-12)/40)):0}
+$('#txt').addEventListener('focus',()=>{if(O.hand){O.hand=false;$('#wHand').classList.remove('on');$('#wKey').classList.add('on');ov.style.pointerEvents='none'}});
 $('#txt').addEventListener('input',e=>{const n=curNote();if(!n)return;n.text=e.target.value;autoH();save(n.id)});
 
 /* ---------- écriture à la main ---------- */
 const pad=$('#pad'),pg=pad.getContext('2d');
 const COLORS=[['#1a1f2b','Noir'],['#1f5fbf','Bleu'],['#c62828','Rouge'],['#2e7d32','Vert'],['#e0a100','Jaune']];
 const LINE=80,TOP=10,BOXH=58,X0=24,X1=976,GAP=16;
-const P={color:COLORS[0][0],w:4,erase:false,penOnly:false,penAuto:true,cur:null,undo:[],k:1,pid:null,scrollPid:null,pending:[],ct:null,ref:0,lay:null,flow:LS.get('flow')!=='0'};
-$('#flow').checked=P.flow;
-$('#flow').addEventListener('change',e=>{commit();P.flow=e.target.checked;LS.set('flow',P.flow?'1':'0')});
+const P={color:COLORS[0][0],w:4,erase:false,penOnly:false,penAuto:true,cur:null,undo:[],k:1,pid:null,scrollPid:null,pending:[],ct:null,ref:0,lay:null,busy:false,mode:LS.get('hwmode')==='free'?'free':'flow'};
+const AUTO=true;
+const HELP={text:'Écrivez sur la page lignée. Après une courte pause, l\'écriture est reconnue et ajoutée au texte ci-dessus, que vous corrigez au clavier si besoin. Il faut une connexion.',flow:'Écrivez où vous voulez : après une courte pause, les mots se rangent sur les lignes.',free:'L\'écriture reste là où vous la tracez, pour un schéma ou une flèche.'};
+function setMode(m){if(P.mode!==m)commit();P.mode=m;LS.set('hwmode',m);for(const b of document.querySelectorAll('#hwMode button'))b.classList.toggle('on',b.dataset.m===m);$('#hwHelp').textContent=HELP[m];$('#convMsg').textContent='';updConv()}
+$('#hwMode').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)});
+function updConv(){const n=curNote(),b=$('#conv');if(!n){b.hidden=true;return}const has=hasHand(n);b.hidden=P.busy||!(has||(P.pending.length&&P.mode==='text'&&!AUTO));b.textContent=has?'Transformer toute l\'écriture en texte':'Transformer l\'écriture en texte'}
+$('#conv').onclick=()=>convertHW(false);
+
 $('#colors').innerHTML=COLORS.map((c,i)=>'<button class="sw'+(i?'':' on')+'" data-c="'+c[0]+'" style="background:'+c[0]+'" aria-label="'+c[1]+'"></button>').join('');
 $('#colors').addEventListener('click',e=>{const b=e.target.closest('.sw');if(!b)return;P.color=b.dataset.c;setErase(false);for(const x of document.querySelectorAll('.sw'))x.classList.toggle('on',x===b)});
 for(const b of document.querySelectorAll('.wd[data-w]'))b.onclick=()=>{P.w=+b.dataset.w;setErase(false);for(const x of document.querySelectorAll('.wd[data-w]'))x.classList.toggle('on',x===b)};
@@ -703,6 +714,7 @@ function redrawPad(){
   const n=curNote();if(!n)return;
   P.lay=renderNote(pg,n,P.k,pad.width,pad.height,true);
   for(const s of P.pending)drawStroke(pg,s,P.k);
+  updConv();
 }
 new ResizeObserver(()=>sizePad()).observe($('#padWrap'));
 
@@ -711,6 +723,142 @@ function restore(n,s){const o=JSON.parse(s);n.ink=o.i;n.words=o.w}
 function pushUndo(s){P.undo.push(s);if(P.undo.length>30)P.undo.shift()}
 const r1=v=>Math.round(v*10)/10;
 function tooBig(n){return JSON.stringify(body(n)).length>240000}
+
+async function recognizeLines(lines,width){
+  const out=[];
+  for(const L of lines){
+    let t=0;
+    const ink=L.map(s=>{const xs=[],ys=[],ts=[];for(let i=0;i<s.p.length;i+=3){xs.push(Math.round(s.p[i]));ys.push(Math.round(s.p[i+1]));ts.push(t);t+=8}return[xs,ys,ts]});
+    const r=await fetch('https://inputtools.google.com/request?ime=handwriting&app=mobilesearch&cs=1&oe=UTF-8',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({options:'enable_pre_space',requests:[{writing_guide:{writing_area_width:Math.round(width||1000),writing_area_height:3000},ink,language:'fr'}]})});
+    if(!r.ok)throw{code:'http'};
+    const j=await r.json();
+    if(!j||j[0]!=='SUCCESS')throw{code:'fail'};
+    const c=j[1]&&j[1][0]&&j[1][0][1];
+    if(c&&c[0])out.push(String(c[0]).trim());
+  }
+  return out.filter(Boolean).join(' ');
+}
+function recMsg(e){return navigator.onLine===false?'Pas de connexion : l\'écriture est gardée sur la page. Touchez « Transformer » une fois connecté.':'La reconnaissance n\'a pas répondu : l\'écriture est gardée sur la page. Réessayez avec « Transformer ».'}
+function groupLines(st){
+  const bx=st.map(s=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(let i=0;i<s.p.length;i+=3){a=Math.min(a,s.p[i]);c=Math.max(c,s.p[i]);b=Math.min(b,s.p[i+1]);d=Math.max(d,s.p[i+1])}return{s,x0:a,y0:b,x1:c,y1:d}});
+  bx.sort((p,q)=>(q.y1-q.y0)-(p.y1-p.y0));
+  const lines=[];
+  for(const b of bx){
+    const cy=(b.y0+b.y1)/2;let best=null,bd=1e9;
+    for(const L of lines){const m=Math.max(14,(L.y1-L.y0)*.35);if(cy>=L.y0-m&&cy<=L.y1+m){const d=Math.abs(cy-(L.y0+L.y1)/2);if(d<bd){bd=d;best=L}}}
+    if(best){best.items.push(b);best.y0=Math.min(best.y0,b.y0);best.y1=Math.max(best.y1,b.y1)}else lines.push({items:[b],y0:b.y0,y1:b.y1});
+  }
+  return lines.sort((a,b)=>a.y0-b.y0).map(L=>L.items.sort((a,b)=>a.x0-b.x0).map(b=>b.s));
+}
+/* traits déjà posés sur la page (mots rangés et dessin libre), en coordonnées de la page */
+function placedStrokes(n){
+  const out=[],L=layoutWords(n.words||[]);
+  (n.words||[]).forEach((w,i)=>{const q=L.pos[i];if(!q)return;for(const s of w.s){const p=[];for(let j=0;j<s.p.length;j+=3)p.push(q.x+s.p[j]*q.f,q.y+s.p[j+1]*q.f,s.p[j+2]);out.push({c:s.c,w:s.w,p})}});
+  for(const s of n.ink||[])out.push(s);
+  return out;
+}
+/* ---------- page de note : écriture à la main transformée en texte sur la ligne ---------- */
+const ov=$('#ov'),og=ov.getContext('2d');
+const O={strokes:[],cur:null,pid:null,scrollPid:null,ct:null,busy:false,hand:true,hist:[],k:1,failed:false};
+function sizeOv(){const w=$('#tWrap');if(!w.clientWidth)return;const dpr=Math.min(2,window.devicePixelRatio||1);ov.width=Math.round(w.clientWidth*dpr);ov.height=Math.round(w.clientHeight*dpr);ov.style.width=w.clientWidth+'px';ov.style.height=w.clientHeight+'px';O.k=dpr;drawOv()}
+function drawOv(){og.setTransform(1,0,0,1,0,0);og.clearRect(0,0,ov.width,ov.height);for(const s of O.strokes)drawStroke(og,s,O.k)}
+new ResizeObserver(()=>sizeOv()).observe($('#tWrap'));
+function setHand(v){O.hand=v;$('#wHand').classList.toggle('on',v);$('#wKey').classList.toggle('on',!v);ov.style.pointerEvents=v?'auto':'none';if(v)$('#txt').blur();else{const t=$('#txt');t.focus({preventScroll:true});try{t.setSelectionRange(t.value.length,t.value.length)}catch(e){}}}
+$('#wHand').onclick=()=>setHand(true);$('#wKey').onclick=()=>setHand(false);
+function opt(e){const r=ov.getBoundingClientRect();return[r1(e.clientX-r.left),r1(e.clientY-r.top),e.pointerType==='pen'&&e.pressure>0?Math.round(e.pressure*100):50]}
+ov.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='pen'&&P.penAuto&&!P.penOnly)setPenOnly(true);
+  if(P.penOnly&&e.pointerType==='touch'){if(O.scrollPid==null){O.scrollPid=e.pointerId;O.sy=e.clientY;try{ov.setPointerCapture(e.pointerId)}catch(x){}}e.preventDefault();return}
+  if(e.button>0||O.pid!==null||!curNote())return;
+  e.preventDefault();clearTimeout(O.ct);O.ct=null;
+  try{ov.setPointerCapture(e.pointerId)}catch(x){}
+  O.pid=e.pointerId;O.cur={c:'#1f5fbf',w:3,p:opt(e)};
+  const q=O.cur.p;og.fillStyle='#1f5fbf';og.beginPath();og.arc(q[0]*O.k,q[1]*O.k,1.5*O.k,0,Math.PI*2);og.fill();
+});
+ov.addEventListener('pointermove',e=>{
+  if(e.pointerId===O.scrollPid){e.preventDefault();$('#editor').scrollTop-=e.clientY-O.sy;O.sy=e.clientY;return}
+  if(e.pointerId!==O.pid||!O.cur)return;
+  e.preventDefault();
+  const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];
+  for(const ev of(evs.length?evs:[e])){const q=opt(ev),p=O.cur.p,l=[p[p.length-3],p[p.length-2],p[p.length-1]];if(Math.hypot(q[0]-l[0],q[1]-l[1])<1)continue;p.push(q[0],q[1],q[2]);og.lineCap='round';drawSeg(og,O.cur.c,O.cur.w,O.k,l,q)}
+});
+function ovEnd(e){
+  if(e.pointerId===O.scrollPid){O.scrollPid=null;return}
+  if(e.pointerId!==O.pid)return;
+  O.pid=null;if(!O.cur)return;
+  O.strokes.push(O.cur);O.cur=null;$('#ovRetry').hidden=true;
+  O.ct=setTimeout(convOv,1100);
+}
+ov.addEventListener('pointerup',ovEnd);ov.addEventListener('pointercancel',ovEnd);
+async function convOv(){
+  const n=curNote();if(!n||O.busy||!O.strokes.length)return;
+  clearTimeout(O.ct);O.ct=null;
+  const st=O.strokes.slice(),id=n.id;
+  O.busy=true;$('#ovMsg').textContent='Reconnaissance…';
+  let ok=false;
+  try{
+    const text=await recognizeLines(groupLines(st),ov.clientWidth||1000);
+    const m=S.notes.get(id);if(!m)return;
+    O.strokes=O.strokes.filter(s=>!st.includes(s));if(S.sel===id)drawOv();
+    ok=true;
+    if(!text){$('#ovMsg').textContent='Aucun mot reconnu : réécrivez un peu plus grand.';return}
+    /* ligne où l'on a écrit : le texte y est placé, sinon à la suite */
+    let y0=1e9,y1=-1e9;for(const s of st)for(let i=1;i<s.p.length;i+=3){y0=Math.min(y0,s.p[i]);y1=Math.max(y1,s.p[i])}
+    const line=Math.max(0,Math.floor(((y0+y1)/2-6)/40));
+    const used=S.sel===id?textLines():0;
+    let cur=m.text||'',add;
+    O.hist.push({id,text:cur});if(O.hist.length>30)O.hist.shift();
+    if(!cur.trim())add='\n'.repeat(Math.min(line,30))+text;
+    else if(line>=used){cur=cur.replace(/\s+$/,'');add='\n'.repeat(Math.min(line-used+1,30))+text}
+    else{cur=cur.replace(/[ \t]+$/,'');add=(/\n$/.test(cur)?'':' ')+text}
+    m.text=(cur.trim()?cur:'')+add;
+    save(id);
+    if(S.sel===id){$('#txt').value=m.text;autoH();$('#ovUndo').hidden=false;$('#ovMsg').textContent='Touchez « Clavier » pour corriger le texte.'}
+  }catch(e){
+    O.failed=true;if(S.sel===id){$('#ovMsg').textContent=recMsg(e).replace('Touchez « Transformer » une fois connecté','Touchez « Réessayer » une fois connecté').replace('Réessayez avec « Transformer »','Touchez « Réessayer »');$('#ovRetry').hidden=false}
+  }finally{
+    O.busy=false;
+    if(ok&&O.strokes.length)O.ct=setTimeout(convOv,1100);
+  }
+}
+$('#ovRetry').onclick=()=>{$('#ovRetry').hidden=true;convOv()};
+$('#ovUndo').onclick=()=>{
+  const h=O.hist.pop(),n=curNote();if(!h||!n||h.id!==n.id){$('#ovUndo').hidden=true;return}
+  n.text=h.text;$('#txt').value=n.text;autoH();save(n.id);
+  $('#ovUndo').hidden=!O.hist.some(x=>x.id===n.id);$('#ovMsg').textContent='';
+};
+/* traits non transformés (hors connexion) : gardés dans le dessin de la note */
+function keepOv(){
+  const n=curNote();clearTimeout(O.ct);O.ct=null;
+  if(n&&O.strokes.length){const k=1000/(ov.clientWidth||1000);for(const s of O.strokes){const p=[];for(let i=0;i<s.p.length;i+=3)p.push(r1(s.p[i]*k),r1(s.p[i+1]*k),s.p[i+2]);n.ink.push({c:s.c,w:s.w,p})}save(n.id)}
+  O.strokes=[];O.hist=[];drawOv();
+}
+
+async function convertHW(onlyPending){
+  const n=curNote();if(!n||P.busy)return;
+  clearTimeout(P.ct);P.ct=null;
+  const pend=P.pending.slice(),strokes=onlyPending?pend:pend.concat(placedStrokes(n));
+  if(!strokes.length)return;
+  const id=n.id;P.busy=true;updConv();$('#convMsg').textContent='Reconnaissance de l\'écriture…';
+  try{
+    const text=await recognizeLines(groupLines(strokes));
+    const m=S.notes.get(id);if(!m)return;
+    if(!text){$('#convMsg').textContent='Aucun texte reconnu. Essayez d\'écrire un peu plus grand.';return}
+    const cur=(m.text||'').replace(/\s+$/,'');
+    m.text=cur+(cur?(onlyPending?' ':'\n'):'')+text;
+    P.pending=P.pending.filter(s=>!pend.includes(s));
+    if(!onlyPending){m.ink=[];m.words=[]}
+    save(id);
+    if(S.sel===id){$('#txt').value=m.text;autoH();sizePad()}
+    $('#convMsg').textContent='Texte ajouté au champ ci-dessus : vous pouvez le corriger au clavier.';
+  }catch(e){
+    if(S.sel===id){commit();$('#convMsg').textContent=recMsg(e)}
+  }finally{
+    P.busy=false;
+    if(AUTO&&P.mode==='text'&&P.pending.length)P.ct=setTimeout(()=>convertHW(true),1300);
+    updConv();
+  }
+}
 
 /* découpe les traits en attente en lignes puis en mots, et les range */
 function commit(){
@@ -754,6 +902,7 @@ function hit(s,q){const p=s.p,r=14+s.w/2;for(let i=0;i<p.length;i+=3)if(Math.hyp
 function eraseAt(q){
   const n=curNote();let ch=false;
   const a=n.ink.length;n.ink=n.ink.filter(s=>!hit(s,q));if(n.ink.length!==a)ch=true;
+  const pl=P.pending.length;P.pending=P.pending.filter(s=>!hit(s,q));if(P.pending.length!==pl){redrawPad();updConv()}
   if(n.words&&n.words.length&&P.lay){
     const keep=[];
     n.words.forEach((w,i)=>{const p=P.lay.pos[i];if(p&&q[0]>=p.x-6&&q[0]<=p.x+p.w+6&&q[1]>=p.y-6&&q[1]<=p.y+p.h+6)ch=true;else keep.push(w)});
@@ -801,7 +950,8 @@ function endStroke(e){
   if(P.erasing){P.erasing=false;if(P.removed&&n){pushUndo(P.snap);save(n.id);sizePad()}return}
   if(!P.cur||!n){P.cur=null;return}
   const s=P.cur;P.cur=null;
-  if(P.flow){P.pending.push(s);P.ct=setTimeout(commit,850);return}
+  if(P.mode==='flow'){P.pending.push(s);P.ct=setTimeout(commit,850);return}
+  if(P.mode==='text'){P.pending.push(s);if(AUTO)P.ct=setTimeout(()=>convertHW(true),1300);updConv();return}
   n.ink.push(s);
   if(tooBig(n)){n.ink.pop();redrawPad();$('#saved').textContent='Cette page manuscrite est pleine : créez une autre note.';return}
   pushUndo(P.snap);save(n.id);
