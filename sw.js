@@ -1,5 +1,5 @@
 /* Carnet PDF : fonctionnement hors ligne. Changer VERSION à chaque mise à jour des fichiers. */
-const VERSION = 'carnet-pdf-v1';
+const VERSION = 'carnet-pdf-v2';
 const FILES = [
   './', './index.html', './manifest.webmanifest',
   './vendor/pdf.min.js', './vendor/pdf.worker.min.js',

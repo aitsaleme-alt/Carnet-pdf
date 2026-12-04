@@ -499,7 +499,7 @@ $('#txt').addEventListener('input',e=>{const n=curNote();if(!n)return;n.text=e.t
 const pad=$('#pad'),pg=pad.getContext('2d');
 const COLORS=[['#1a1f2b','Noir'],['#1f5fbf','Bleu'],['#c62828','Rouge'],['#2e7d32','Vert'],['#e0a100','Jaune']];
 const LINE=80,TOP=10,BOXH=58,X0=24,X1=976,GAP=16;
-const P={color:COLORS[0][0],w:4,erase:false,penOnly:false,penAuto:true,cur:null,undo:[],k:1,pid:null,pending:[],ct:null,ref:0,lay:null,flow:LS.get('flow')!=='0'};
+const P={color:COLORS[0][0],w:4,erase:false,penOnly:false,penAuto:true,cur:null,undo:[],k:1,pid:null,scrollPid:null,pending:[],ct:null,ref:0,lay:null,flow:LS.get('flow')!=='0'};
 $('#flow').checked=P.flow;
 $('#flow').addEventListener('change',e=>{commit();P.flow=e.target.checked;LS.set('flow',P.flow?'1':'0')});
 $('#colors').innerHTML=COLORS.map((c,i)=>'<button class="sw'+(i?'':' on')+'" data-c="'+c[0]+'" style="background:'+c[0]+'" aria-label="'+c[1]+'"></button>').join('');
@@ -507,7 +507,7 @@ $('#colors').addEventListener('click',e=>{const b=e.target.closest('.sw');if(!b)
 for(const b of document.querySelectorAll('.wd[data-w]'))b.onclick=()=>{P.w=+b.dataset.w;setErase(false);for(const x of document.querySelectorAll('.wd[data-w]'))x.classList.toggle('on',x===b)};
 function setErase(v){P.erase=v;$('#eraser').classList.toggle('on',v)}
 $('#eraser').onclick=()=>{commit();setErase(!P.erase)};
-function setPenOnly(v){P.penOnly=v;$('#penOnly').checked=v;pad.style.touchAction=v?'pan-y':'none'}
+function setPenOnly(v){P.penOnly=v;$('#penOnly').checked=v}
 $('#penOnly').addEventListener('change',e=>{P.penAuto=false;setPenOnly(e.target.checked)});
 
 function drawSeg(g,c,w,k,a,b){g.strokeStyle=c;g.lineWidth=Math.max(.6,w*k*(.4+.8*b[2]/100));g.beginPath();g.moveTo(a[0]*k,a[1]*k);g.lineTo(b[0]*k,b[1]*k);g.stroke()}
@@ -617,7 +617,11 @@ function eraseAt(q){
 
 pad.addEventListener('pointerdown',e=>{
   if(e.pointerType==='pen'&&P.penAuto&&!P.penOnly)setPenOnly(true);
-  if(P.penOnly&&e.pointerType==='touch')return;
+  if(P.penOnly&&e.pointerType==='touch'){
+    /* mode stylet seulement : le doigt fait défiler la fiche, géré ici pour que le stylet garde l'écriture */
+    if(P.scrollPid==null){P.scrollPid=e.pointerId;P.sy=e.clientY;try{pad.setPointerCapture(e.pointerId)}catch(x){}}
+    e.preventDefault();return;
+  }
   if(e.button>0||P.pid!==null)return;
   const n=curNote();if(!n)return;
   e.preventDefault();
@@ -630,6 +634,7 @@ pad.addEventListener('pointerdown',e=>{
   const q=P.cur.p;pg.fillStyle=P.color;pg.beginPath();pg.arc(q[0]*P.k,q[1]*P.k,Math.max(.6,P.w*P.k*(.4+.8*q[2]/100)/2),0,Math.PI*2);pg.fill();
 });
 pad.addEventListener('pointermove',e=>{
+  if(e.pointerId===P.scrollPid){e.preventDefault();$('#editor').scrollTop-=e.clientY-P.sy;P.sy=e.clientY;return}
   if(e.pointerId!==P.pid)return;
   e.preventDefault();
   const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];
@@ -643,6 +648,7 @@ pad.addEventListener('pointermove',e=>{
   }
 });
 function endStroke(e){
+  if(e.pointerId===P.scrollPid){P.scrollPid=null;return}
   if(e.pointerId!==P.pid)return;
   P.pid=null;const n=curNote();
   if(P.erasing){P.erasing=false;if(P.removed&&n){pushUndo(P.snap);save(n.id);sizePad()}return}
