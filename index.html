@@ -87,7 +87,11 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 380px}
 #tWrap{position:relative}
 #tWrap #txt{display:block;width:100%;min-height:406px;resize:none;border:1px solid var(--line);border-radius:9px;padding:6px 14px;font:19px/40px system-ui,-apple-system,"Segoe UI",sans-serif;color:#18202e;background-color:#fff;background-image:linear-gradient(to bottom,transparent 39px,#dfe5ee 39px,#dfe5ee 40px);background-size:100% 40px;background-position:0 6px;background-attachment:local;overflow:hidden}
 #ov{position:absolute;left:0;top:0;touch-action:none;z-index:2;cursor:crosshair}
-#drawSec summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--mute)}
+#drawSec summary{cursor:pointer;min-height:44px;display:inline-flex;align-items:center;padding:0 16px;border:1px solid var(--line);border-radius:9px;background:var(--paper);color:var(--ink);font-weight:600;list-style:none}
+#drawSec summary::-webkit-details-marker{display:none}
+#drawSec[open] summary{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+#delNote2{width:100%;color:var(--danger);border-color:var(--danger);margin-top:6px}
+.delItem span{font-size:13px}
 #quote{margin:0;padding:8px 12px;border-left:5px solid var(--pin);background:var(--bg);border-radius:0 8px 8px 0;font-style:italic;max-height:9em;overflow:auto}
 .qt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-style:italic;border-left:4px solid var(--pin);padding-left:8px;color:var(--mute)}
 
@@ -107,7 +111,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 380px}
 #zFit.on{background:var(--paper);color:var(--acc);border-color:var(--acc)}
 #addBtn.on{background:var(--paper);color:var(--ink);border-color:var(--line)}
 #list li{display:flex;align-items:flex-start;gap:2px}
-.delItem{flex:none;width:44px;padding:0;border:0;background:none;color:var(--mute);display:grid;place-items:center}
+.delItem{flex:none;min-width:44px;gap:4px;grid-auto-flow:column;padding:0;border:0;background:none;color:var(--mute);display:grid;place-items:center}
 .delItem:hover,.delItem:focus-visible{color:var(--danger)}
 #edTitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
@@ -199,7 +203,7 @@ aside{border-left:1px solid var(--line);background:var(--paper);display:flex;fle
         <div id="tWrap"><textarea id="txt" aria-label="Texte de la note" placeholder="Écrivez au stylet ou au doigt n’importe où sur la page : les mots deviennent du texte, à la suite les uns des autres. Touchez « Clavier » pour corriger."></textarea><canvas id="ov"></canvas></div>
         <div class="padBar"><button class="wd" id="ovUndo" hidden>Annuler le dernier ajout</button><button class="wd" id="ovRetry" hidden>Réessayer</button><span id="ovMsg" class="hwHelp" role="status"></span></div>
         <label class="chk"><input type="checkbox" id="penOnly"> Stylet seulement (le doigt fait défiler)</label>
-        <details id="drawSec"><summary>Dessin et écriture gardée telle quelle</summary><div class="ed" style="padding:10px 0 0">
+        <details id="drawSec"><summary id="drawSum">Ajouter un dessin</summary><div class="ed" style="padding:10px 0 0">
         <div class="seg" id="hwMode" role="group" aria-label="Que faire de l'écriture à la main"><button data-m="flow">Garder, rangée sur les lignes</button><button data-m="free">Garder telle quelle</button></div>
         <p class="hwHelp" id="hwHelp"></p>
         <div class="padBar" id="colors"></div>
@@ -212,6 +216,7 @@ aside{border-left:1px solid var(--line);background:var(--paper);display:flex;fle
         <button id="grow">Allonger la page</button>
         </div></details>
         <div class="edFoot"><span id="saved" role="status"></span></div>
+        <button id="delNote2">Supprimer cette note</button>
       </div>
     </div>
   </aside>
@@ -228,7 +233,7 @@ aside{border-left:1px solid var(--line);background:var(--paper);display:flex;fle
   <h2 id="bkT" style="font:500 24px/1.1 Georgia,serif;margin:0 0 8px">Sauvegarde</h2>
   <p style="margin:0 0 14px;color:var(--mute)">Chaque appareil garde ses propres PDF et notes. Pour les retrouver sur un autre appareil, ou en cas de changement d'appareil, exportez une sauvegarde puis importez-la sur l'autre. L'import ajoute les PDF manquants et garde la version la plus récente de chaque note.</p>
   <div class="row" style="flex-wrap:wrap"><button id="exp" class="pri">Exporter une sauvegarde</button><button id="impBtn">Importer une sauvegarde</button><button id="bkClose">Fermer</button></div>
-  <p style="margin:14px 0 0;font-size:13px;color:var(--mute)">Carnet PDF, version 6</p>
+  <p style="margin:14px 0 0;font-size:13px;color:var(--mute)">Carnet PDF, version 7</p>
   <p id="bkInfo" role="status" style="margin:14px 0 0;font-size:14px;color:var(--mute)"></p>
   <input id="imp" type="file" accept=".json,application/json" hidden>
 </div></div>
@@ -438,7 +443,7 @@ function renderList(){
     if(n.quote){const qt=document.createElement('span');qt.className='qt';qt.style.borderLeftColor=okColor(n.color);qt.textContent=n.quote;body.append(meta,qt,ex)}else body.append(meta,ex);
     if(hasInk){const c=document.createElement('canvas');c.className='thumb';c.width=260;c.height=Math.round(260*effH(n)/1000);renderNote(c.getContext('2d'),n,260/1000,c.width,c.height,false);body.append(c)}
     b.append(num,body);
-    const del=document.createElement('button');del.className='delItem';del.dataset.id=n.id;del.dataset.k=i+1;del.setAttribute('aria-label','Supprimer la note '+(i+1));del.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>';
+    const del=document.createElement('button');del.className='delItem';del.dataset.id=n.id;del.dataset.k=i+1;del.setAttribute('aria-label','Supprimer la note '+(i+1));del.innerHTML='<span class="lg">Supprimer</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>';
     li.append(b,del);ol.append(li);
   });
   $('#count').textContent=all.length?all.length+(all.length>1?' notes':' note'):'';
@@ -581,7 +586,7 @@ function selectNote(id,fromList,focusTxt){
   $('#quote').style.borderLeftColor=okColor(n.color);
   $('#hlEd').hidden=!isHL;$('#movePin').hidden=true;
   if(isHL)swatches($('#hlSw2'),okColor(n.color),c=>{const m=curNote();if(!m)return;m.color=c;$('#quote').style.borderLeftColor=c;save(m.id);renderPins()});
-  P.undo=[];P.pending=[];clearTimeout(P.ct);P.ct=null;P.ref=0;setMode(P.mode);O.strokes=[];O.hist=[];$('#ovUndo').hidden=true;$('#ovRetry').hidden=true;$('#ovMsg').textContent='';setHand(true);$('#drawSec').open=hasHand(n);requestAnimationFrame(sizeOv);$('#saved').textContent='';
+  P.undo=[];P.pending=[];clearTimeout(P.ct);P.ct=null;P.ref=0;setMode(P.mode);O.strokes=[];O.hist=[];$('#ovUndo').hidden=true;$('#ovRetry').hidden=true;$('#ovMsg').textContent='';setHand(true);$('#drawSec').open=hasHand(n);updDrawSum();requestAnimationFrame(sizeOv);$('#saved').textContent='';
   document.body.classList.add('sheet');
   requestAnimationFrame(sizePad);
   renderPins();
@@ -606,6 +611,9 @@ function scrollToPin(n){
   for(const p of document.querySelectorAll('.hl[data-id="'+n.id+'"]')){p.classList.remove('flash');void p.offsetWidth;p.classList.add('flash')}
 }
 $('#goPin').onclick=()=>{const n=curNote();if(!n)return;if(innerWidth<=900)document.body.classList.remove('sheet');scrollToPin(n)};
+$('#drawSec').addEventListener('toggle',()=>{const n=curNote();if($('#drawSec').open){if(n&&!hasHand(n))setMode('free');requestAnimationFrame(sizePad)}updDrawSum()});
+function updDrawSum(){const n=curNote(),o=$('#drawSec').open;$('#drawSum').textContent=o?'Fermer le dessin':(n&&hasHand(n)?'Voir le dessin':'Ajouter un dessin')}
+$('#delNote2').onclick=()=>$('#delNote').click();
 $('#delNote').onclick=async()=>{const n=curNote();if(!n)return;if(await ask('Supprimer cette note ? Le texte et l\'écriture à la main seront perdus.','Supprimer'))deleteNote(n.id)};
 
 /* ---------- enregistrement ---------- */
