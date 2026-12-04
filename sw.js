@@ -1,5 +1,5 @@
 /* Carnet PDF : fonctionnement hors ligne. Changer VERSION à chaque mise à jour des fichiers. */
-const VERSION = 'carnet-pdf-v5';
+const VERSION = 'carnet-pdf-v6';
 const FILES = [
   './', './index.html', './manifest.webmanifest',
   './vendor/pdf.min.js', './vendor/pdf.worker.min.js',
@@ -19,7 +19,7 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   if (req.mode === 'navigate') {
     // page : réseau d'abord (pour recevoir les mises à jour), copie locale si hors ligne
-    e.respondWith(fetch(req).then(res => {
+    e.respondWith(fetch(req, { cache: 'no-cache' }).then(res => {
       if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put('./index.html', copy)); }
       return res;
     }).catch(() => caches.match('./index.html')));

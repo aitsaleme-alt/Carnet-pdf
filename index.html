@@ -228,6 +228,7 @@ aside{border-left:1px solid var(--line);background:var(--paper);display:flex;fle
   <h2 id="bkT" style="font:500 24px/1.1 Georgia,serif;margin:0 0 8px">Sauvegarde</h2>
   <p style="margin:0 0 14px;color:var(--mute)">Chaque appareil garde ses propres PDF et notes. Pour les retrouver sur un autre appareil, ou en cas de changement d'appareil, exportez une sauvegarde puis importez-la sur l'autre. L'import ajoute les PDF manquants et garde la version la plus récente de chaque note.</p>
   <div class="row" style="flex-wrap:wrap"><button id="exp" class="pri">Exporter une sauvegarde</button><button id="impBtn">Importer une sauvegarde</button><button id="bkClose">Fermer</button></div>
+  <p style="margin:14px 0 0;font-size:13px;color:var(--mute)">Carnet PDF, version 6</p>
   <p id="bkInfo" role="status" style="margin:14px 0 0;font-size:14px;color:var(--mute)"></p>
   <input id="imp" type="file" accept=".json,application/json" hidden>
 </div></div>
@@ -1057,7 +1058,11 @@ $('#instBtn').onclick=async()=>{if(!instEvt)return;instEvt.prompt();try{await in
 addEventListener('appinstalled',()=>{$('#instBtn').hidden=true});
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 if(!standalone&&/iPad|iPhone|iPod/.test(navigator.userAgent)||(!standalone&&navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))$('#iosTip').hidden=false;
-if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol!=='file:'){
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{try{r.update()}catch(e){}}).catch(()=>{});
+  /* une nouvelle version installée prend la main : recharger une fois pour l'afficher */
+  const hadCtl=!!navigator.serviceWorker.controller;let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded||!hadCtl)return;reloaded=true;flushAll();setTimeout(()=>location.reload(),300)});
+}
 
 /* ---------- clavier ---------- */
 document.addEventListener('keydown',e=>{
