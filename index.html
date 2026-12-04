@@ -196,7 +196,7 @@ aside{border-left:1px solid var(--line);background:var(--paper);display:flex;fle
         <div class="padBar" id="hlEd" hidden><span class="lbl">Couleur du surlignage</span><span id="hlSw2" class="padBar"></span></div>
         <div class="padBar"><button id="goPin">Voir dans le PDF</button><button id="movePin" hidden>Déplacer le point</button></div>
         <div class="padBar"><span class="lbl">Note</span><span class="seg"><button id="wHand" class="on">Écrire à la main</button><button id="wKey">Clavier</button></span></div>
-        <div id="tWrap"><textarea id="txt" aria-label="Texte de la note" placeholder="Écrivez sur ces lignes au stylet ou au doigt : chaque mot devient du texte sur sa ligne. Touchez « Clavier » pour taper ou corriger."></textarea><canvas id="ov"></canvas></div>
+        <div id="tWrap"><textarea id="txt" aria-label="Texte de la note" placeholder="Écrivez au stylet ou au doigt n’importe où sur la page : les mots deviennent du texte, à la suite les uns des autres. Touchez « Clavier » pour corriger."></textarea><canvas id="ov"></canvas></div>
         <div class="padBar"><button class="wd" id="ovUndo" hidden>Annuler le dernier ajout</button><button class="wd" id="ovRetry" hidden>Réessayer</button><span id="ovMsg" class="hwHelp" role="status"></span></div>
         <label class="chk"><input type="checkbox" id="penOnly"> Stylet seulement (le doigt fait défiler)</label>
         <details id="drawSec"><summary>Dessin et écriture gardée telle quelle</summary><div class="ed" style="padding:10px 0 0">
@@ -802,16 +802,10 @@ async function convOv(){
     O.strokes=O.strokes.filter(s=>!st.includes(s));if(S.sel===id)drawOv();
     ok=true;
     if(!text){$('#ovMsg').textContent='Aucun mot reconnu : réécrivez un peu plus grand.';return}
-    /* ligne où l'on a écrit : le texte y est placé, sinon à la suite */
-    let y0=1e9,y1=-1e9;for(const s of st)for(let i=1;i<s.p.length;i+=3){y0=Math.min(y0,s.p[i]);y1=Math.max(y1,s.p[i])}
-    const line=Math.max(0,Math.floor(((y0+y1)/2-6)/40));
-    const used=S.sel===id?textLines():0;
-    let cur=m.text||'',add;
-    O.hist.push({id,text:cur});if(O.hist.length>30)O.hist.shift();
-    if(!cur.trim())add='\n'.repeat(Math.min(line,30))+text;
-    else if(line>=used){cur=cur.replace(/\s+$/,'');add='\n'.repeat(Math.min(line-used+1,30))+text}
-    else{cur=cur.replace(/[ \t]+$/,'');add=(/\n$/.test(cur)?'':' ')+text}
-    m.text=(cur.trim()?cur:'')+add;
+    /* le texte reconnu s'ajoute toujours à la suite, depuis le début de la note */
+    const cur=(m.text||'').replace(/[ \t]+$/,'');
+    O.hist.push({id,text:m.text||''});if(O.hist.length>30)O.hist.shift();
+    m.text=!cur.trim()?text:cur+(/\n$/.test(cur)?'':' ')+text;
     save(id);
     if(S.sel===id){$('#txt').value=m.text;autoH();$('#ovUndo').hidden=false;$('#ovMsg').textContent='Touchez « Clavier » pour corriger le texte.'}
   }catch(e){
