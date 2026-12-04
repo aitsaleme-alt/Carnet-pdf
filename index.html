@@ -233,7 +233,7 @@ aside{border-left:1px solid var(--line);background:var(--paper);display:flex;fle
   <h2 id="bkT" style="font:500 24px/1.1 Georgia,serif;margin:0 0 8px">Sauvegarde</h2>
   <p style="margin:0 0 14px;color:var(--mute)">Chaque appareil garde ses propres PDF et notes. Pour les retrouver sur un autre appareil, ou en cas de changement d'appareil, exportez une sauvegarde puis importez-la sur l'autre. L'import ajoute les PDF manquants et garde la version la plus récente de chaque note.</p>
   <div class="row" style="flex-wrap:wrap"><button id="exp" class="pri">Exporter une sauvegarde</button><button id="impBtn">Importer une sauvegarde</button><button id="bkClose">Fermer</button></div>
-  <p style="margin:14px 0 0;font-size:13px;color:var(--mute)">Carnet PDF, version 7</p>
+  <p style="margin:14px 0 0;font-size:13px;color:var(--mute)">Carnet PDF, version 8</p>
   <p id="bkInfo" role="status" style="margin:14px 0 0;font-size:14px;color:var(--mute)"></p>
   <input id="imp" type="file" accept=".json,application/json" hidden>
 </div></div>
@@ -301,8 +301,11 @@ viewer.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('ove
 async function addFile(file){
   if(!/pdf$/i.test(file.type)&&!/\.pdf$/i.test(file.name))return status('Choisissez un fichier PDF.');
   await ready;
+  const nm=file.name.replace(/\.pdf$/i,'');
+  const ex=S.docs.find(d=>d.name===nm&&d.size===file.size);
+  if(ex){openDoc(ex);status('Ce PDF est déjà dans votre bibliothèque : il est rouvert avec ses notes.');return}
   const buf=await file.arrayBuffer();
-  const d={id:rid(),name:file.name.replace(/\.pdf$/i,''),size:file.size,added:Date.now()};
+  const d={id:rid(),name:nm,size:file.size,added:Date.now()};
   if(!S.noStore){
     try{await DB.put('files',{id:d.id,data:buf});await DB.put('pdfs',d)}
     catch(e){status('Plus assez de place sur l\'appareil pour garder ce PDF.');return}
@@ -1058,6 +1061,23 @@ $('#imp').addEventListener('change',async e=>{
     if(S.cur){const c=S.docs.find(d=>d.id===S.cur.id);S.cur=null;openDoc(c)}else if(S.docs[0])openDoc(S.docs[0]);
   }catch(x){$('#bkInfo').textContent='Restauration interrompue (espace plein ?).'}
 });
+
+/* ---------- PDF reçus d'Android (Partager) ou de l'ordinateur (Ouvrir avec) ---------- */
+async function takeInbox(){
+  try{
+    if('caches' in window){
+      const c=await caches.open('carnet-pdf-inbox');
+      for(const k of await c.keys()){
+        const r=await c.match(k);await c.delete(k);if(!r)continue;
+        const name=decodeURIComponent(r.headers.get('X-File-Name')||'document.pdf');
+        await addFile(new File([await r.blob()],name,{type:'application/pdf'}));
+      }
+    }
+  }catch(e){}
+  if(location.search)try{history.replaceState(null,'',location.pathname)}catch(e){}
+}
+ready.then(takeInbox);
+if('launchQueue' in window)launchQueue.setConsumer(async p=>{await ready;for(const h of p.files||[]){try{await addFile(await h.getFile())}catch(e){}}});
 
 /* ---------- installation ---------- */
 let instEvt=null;

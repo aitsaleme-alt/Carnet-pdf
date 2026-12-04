@@ -37,6 +37,14 @@ Chaque appareil garde ses propres PDF et notes. Pour les transférer, utilisez l
 
 Exportez une sauvegarde de temps en temps : si vous désinstallez l'application ou videz les données du navigateur, le contenu de l'appareil est effacé.
 
+## 3 bis. Ouvrir un PDF directement dans Carnet PDF
+
+- Android : dans Fichiers, Gmail, Drive ou le navigateur, touchez « Partager » sur un PDF, puis choisissez Carnet PDF. Le PDF s'ajoute à la bibliothèque et s'ouvre. S'il y est déjà, il est rouvert avec ses notes. Android ne permet pas à une application web de figurer dans « Ouvrir avec ».
+- Ordinateur (Chrome ou Edge) : clic droit sur un PDF, « Ouvrir avec », puis Carnet PDF. Dans les réglages des applications par défaut de Windows ou de macOS, Carnet PDF peut devenir le lecteur de PDF par défaut.
+- iPhone et iPad : cette intégration n'existe pas pour les applications web. Ouvrez le PDF depuis le bouton « Ouvrir » de l'application.
+
+Après une mise à jour qui ajoute ces fonctions, Android peut mettre jusqu'à une journée à afficher Carnet PDF dans « Partager ». Pour aller plus vite : exportez une sauvegarde, désinstallez l'icône, réinstallez-la depuis le navigateur, puis importez la sauvegarde.
+
 ## 4. Mettre à jour l'application
 
-Après avoir remplacé des fichiers en ligne, modifiez la ligne `const VERSION = 'carnet-pdf-v1';` dans `sw.js` (par exemple en v2). Les appareils prendront la nouvelle version au lancement suivant, avec une connexion.
+Après avoir remplacé des fichiers en ligne, modifiez le numéro dans la ligne `const VERSION = ...` de `sw.js`, ainsi que le numéro affiché dans la fenêtre Sauvegarde de `index.html`. Les appareils prennent la nouvelle version au lancement suivant avec une connexion, et l'application se recharge seule une fois.
