@@ -1,5 +1,5 @@
 /* Carnet PDF : fonctionnement hors ligne. Changer VERSION à chaque mise à jour des fichiers. */
-const VERSION = 'carnet-pdf-v8';
+const VERSION = 'carnet-pdf-v9';
 const INBOX = 'carnet-pdf-inbox';
 const FILES = [
   './', './index.html', './manifest.webmanifest',
